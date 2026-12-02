@@ -1,0 +1,10 @@
+# Market data never goes in this repo (Kalshi's data terms). It lives in ~/.cache/windtunnel.
+runs/
+.windtunnel/
+*.parquet
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+dist/
+build/

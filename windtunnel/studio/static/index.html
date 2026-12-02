@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wind Tunnel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 28%22%3E%3Cpath d=%22M3 9.5h9c4.2 0 6.2-3.4 10.5-3.4M3 14h22M3 18.5h9c4.2 0 6.2 3.4 10.5 3.4%22 fill=%22none%22 stroke=%22%2314181D%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="static/studio.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="top">
+    <a class="brand" href="#" aria-label="Wind Tunnel">
+      <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 9.5h9c4.2 0 6.2-3.4 10.5-3.4" /><path d="M3 14h22" /><path d="M3 18.5h9c4.2 0 6.2 3.4 10.5 3.4" /><path class="foil" d="M10.5 14c0-1.6 2.6-2.6 6.4-2.6 2.6 0 4.6.9 6.1 2.6-1.5 1.7-3.5 2.6-6.1 2.6-3.8 0-6.4-1-6.4-2.6z" /></svg>
+      <span>Wind Tunnel</span>
+    </a>
+    <div class="doc">
+      <input id="docName" class="doc-name" aria-label="Strategy name" spellcheck="false">
+      <span id="saveState" class="save-state"></span>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="top-actions" id="topActions"></div>
+  </header>
+  <main class="body">
+    <aside class="palette" id="palette" aria-label="Blocks"></aside>
+    <section class="stage" id="stage">
+      <div class="canvas" id="canvas" tabindex="0" aria-label="Strategy canvas">
+        <div class="world" id="world"><svg class="cables" id="cables"></svg></div>
+        <div class="canvas-tools" id="canvasTools"></div>
+        <div class="empty" id="empty" hidden></div>
+      </div>
+      <section class="results" id="results" hidden></section>
+    </section>
+    <aside class="inspector" id="inspector" aria-label="Details"></aside>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal" id="modal" hidden></div>
+</div>
+<script>window.__WT__ = /*__WT_BOOT__*/null;</script>
+<script src="static/studio.js"></script>
+</body>
+</html>

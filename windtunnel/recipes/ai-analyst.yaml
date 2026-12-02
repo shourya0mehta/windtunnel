@@ -1,0 +1,23 @@
+name: Ask an AI analyst
+description: >-
+  An AI analyst reads each event, its rules and its price, and gives its own odds. In session mode the Claude in
+  your chat answers (no key), within a time fence: only what was public at the decision time. Its odds are
+  blended 40% with the market's 60%, and both are scored against the corrected market. Rows that settled before
+  the model's training cutoff are marked contaminated and kept out of the bar.
+family: ai-analyst
+markets: {venue: polymarket, tag: mlb, market_type: moneyline, history_days: 4}
+window: {start: 2026-09-20, end: 2026-09-30, warmup_days: 30}
+clock: {before_close: [2]}
+bankroll: 500
+nodes:
+  markets: {block: market.feed}
+  market:  {block: model.market, in: {markets: markets}}
+  bar:     {block: calibrate.market, in: {markets: markets, market: market}}
+  analyst: {block: reason.analyst, in: {markets: markets}, params: {mode: session, output: probability, knowledge_cutoff: ""}}
+  blend:   {block: combine.logit_blend, in: {market: market, model: analyst}, params: {w_market: 0.6, w_model: 0.4}}
+score: {baseline: bar, probes: [market, analyst, blend]}
+bar:
+  text: The blend beats the corrected market on log score, clean rows only (95% interval wholly below zero).
+  metric: log_score
+  probe: blend
+  rule: interval_below_zero

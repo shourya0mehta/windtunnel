@@ -1,0 +1,21 @@
+name: Rest bids on near-certain outcomes
+description: >-
+  A patient strategy for any market (it starts on Kalshi's daily gas-price thresholds): rest bids on outcomes the corrected market rates 97% or more, at least
+  2 cents under fair, between 60 and 98 cents, joining the best bid (never stepping inside the spread). Fills use
+  the queue rule: behind 300 contracts at the best bid, filled when the price trades through.
+family: near-certain
+markets: {venue: kalshi, series: [KXAAAGASD]}
+window: {start: 2026-06-01, end: 2026-09-30, warmup_days: 60}
+clock: {before_close: [12, 4]}
+bankroll: 500
+nodes:
+  markets: {block: market.feed}
+  market:  {block: model.market, in: {markets: markets}}
+  fair:    {block: calibrate.market, in: {markets: markets, market: market}}
+  rest:    {block: decide.make, in: {belief: fair, markets: markets}, params: {min_prob: 0.97, min_edge: 0.02, min_price: 0.60, max_price: 0.98, contracts: 25, max_cost: 40}}
+  caps:    {block: risk.caps, in: {orders: rest, markets: markets}, params: {max_per_market: 30, max_per_event: 40, max_open: 350}}
+score: {baseline: fair, probes: [market]}
+bar:
+  text: Daily profit after the 0.69 fill discount has a 95% interval (resampled weeks) wholly above zero.
+  metric: pnl
+  rule: interval_above_zero

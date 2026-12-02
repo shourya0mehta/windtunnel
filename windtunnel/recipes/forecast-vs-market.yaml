@@ -1,0 +1,26 @@
+name: Your forecast vs the market
+description: >-
+  For markets on a number (inflation, the Fed rate, temperatures, box office, vote share). Bring your forecast as
+  a CSV (event, forecast, forecast_sd, available_at), turn it into odds for every strike, and let the pool learn,
+  from settled markets only, how much to trust it next to the market. Buys where the pool beats the price by 5
+  cents. Set the CSV path and the reporting step (0.1 for numbers reported in tenths).
+family: forecast-vs-market
+markets: {venue: kalshi, series: [KXCPIYOY]}
+window: {start: 2025-06-01, end: 2026-09-30, warmup_days: 180}
+clock: {before_close: [168, 24]}
+bankroll: 500
+nodes:
+  markets:  {block: market.feed}
+  mine:     {block: data.csv, in: {markets: markets}, params: {path: my_forecasts.csv, key: event}}
+  market:   {block: model.market, in: {markets: markets}}
+  bar:      {block: calibrate.market, in: {markets: markets, market: market}}
+  forecast: {block: model.normal_brackets, in: {markets: markets, evidence: mine}, params: {mean_col: forecast, sd_col: forecast_sd, step: 0.1, sd_floor: 0.05}}
+  pool:     {block: combine.pool, in: {markets: markets, market: market, forecast: forecast}}
+  buy:      {block: decide.take, in: {belief: pool, markets: markets}, params: {margin: 0.05}}
+  size:     {block: size.kelly, in: {orders: buy}, params: {fraction: 0.25}}
+score: {baseline: bar, probes: [market, forecast, pool]}
+bar:
+  text: The pool beats the corrected market on log score (95% interval wholly below zero).
+  metric: log_score
+  probe: pool
+  rule: interval_below_zero

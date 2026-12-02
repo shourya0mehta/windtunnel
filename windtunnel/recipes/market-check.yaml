@@ -1,0 +1,20 @@
+name: Is the price honest?
+description: >-
+  The first test for any market. Does the price mean what it says, or does it lean (long shots priced too high,
+  favourites too low, prices too timid far from the close)? Compares the raw market with the market corrected
+  for its own habits. If the corrected one wins clearly, there is a pattern a strategy could trade.
+family: market-check
+markets: {venue: polymarket, tag: mlb, market_type: moneyline, history_days: 4}
+window: {start: 2026-08-01, end: 2026-09-30, warmup_days: 45}
+clock: {before_close: [24, 2]}
+bankroll: 500
+nodes:
+  markets: {block: market.feed}
+  market:  {block: model.market, in: {markets: markets}}
+  bar:     {block: calibrate.market, in: {markets: markets, market: market}, params: {min_events: 60}}
+score: {baseline: bar, probes: [market]}
+bar:
+  text: The raw market scores worse than the corrected market (95% interval of the difference wholly above zero).
+  metric: log_score
+  probe: market
+  rule: interval_above_zero

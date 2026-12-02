@@ -1,0 +1,36 @@
+name: Near-certain bets, rebuilt from blocks
+family: weather-near-certain
+description: >
+  Near-certain bets on Kalshi's daily highs: resting bids on brackets the pool rates 97% or more, at least 2 cents
+  under fair, between 60 and 98 cents, never inside the spread, 25 contracts a clip, under the caps. Fills use the
+  queue rule (behind 300 contracts at the best bid; a trade through fills you) and the 0.69 discount.
+markets: {venue: kalshi, series: [KXHIGHNY, KXHIGHCHI]}
+window: {start: 2026-06-01, end: 2026-09-30, warmup_days: 90}
+clock: {event_day: ["D-1 21:00", "D 03:00", "D 09:00", "D 12:00", "D 15:00", "D 18:00", "D 21:00"]}
+bankroll: 500
+nodes:
+  markets:  {block: market.feed}
+  nbm:      {block: weather.nbm, in: {markets: markets}}
+  market:   {block: model.market, in: {markets: markets}}
+  bar:      {block: calibrate.market, in: {markets: markets, market: market}}
+  forecast: {block: model.normal_brackets, in: {markets: markets, evidence: nbm}, params: {mean_col: nbm_high, sd_col: nbm_sd, step: 1, sd_floor: 1.5}}
+  pool:
+    block: combine.pool
+    in: {markets: markets, market: market, forecast: forecast, evidence: nbm}
+    params: {tilt_col: nbm_high}
+  rest:
+    block: decide.make
+    in: {belief: pool, markets: markets}
+    params: {min_prob: 0.97, min_edge: 0.02, min_price: 0.60, max_price: 0.98, contracts: 25, max_cost: 40}
+  caps:
+    block: risk.caps
+    in: {orders: rest, markets: markets}
+    params: {max_per_market: 30, max_per_event: 40, max_open: 350}
+broker: {discount: 0.69, queue: 300}
+score: {baseline: bar, probes: [market, forecast, pool]}
+bar:
+  text: >-
+    Daily profit after the 0.69 fill discount has a 95% interval (resampled weeks) wholly above zero over
+    Jun-Sep 2026.
+  metric: pnl
+  rule: interval_above_zero

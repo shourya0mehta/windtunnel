@@ -1,0 +1,27 @@
+name: Ride the move
+description: >-
+  Do prices that just moved keep moving? Builds features from each market's own recent prices (the move over
+  the last day, the last few hours, how choppy it was), learns walk-forward how they predict the outcome, buys
+  when the learned odds beat the price by 4 cents, and sells on a 5 cent gain, a 5 cent loss, or 2 hours
+  before close. For markets that trade for days or weeks.
+family: momentum
+markets: {venue: polymarket, tag: mlb, market_type: moneyline, history_days: 4}
+window: {start: 2026-08-01, end: 2026-09-30, warmup_days: 45}
+clock: {every_hours: 6}
+bankroll: 500
+nodes:
+  markets:  {block: market.feed}
+  features: {block: transform.market_features, in: {markets: markets}, params: {lookback_hours: 24}}
+  market:   {block: model.market, in: {markets: markets}}
+  bar:      {block: calibrate.market, in: {markets: markets, market: market}}
+  learned:  {block: model.logistic, in: {markets: markets, evidence: features}, params: {features: [move, move_short, volatility]}}
+  buy:      {block: decide.take, in: {belief: learned, markets: markets}, params: {margin: 0.04}}
+  size:     {block: size.kelly, in: {orders: buy}, params: {fraction: 0.25, max_cost: 25}}
+  caps:     {block: risk.caps, in: {orders: size, markets: markets}}
+  exit:     {block: exit.rules, in: {markets: markets, belief: learned}, params: {take_profit: 0.05, stop_loss: 0.05, before_close_hours: 2}}
+score: {baseline: bar, probes: [market, learned]}
+bar:
+  text: The learned odds beat the corrected market on log score (95% interval wholly below zero).
+  metric: log_score
+  probe: learned
+  rule: interval_below_zero

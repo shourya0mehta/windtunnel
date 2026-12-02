@@ -1,0 +1,26 @@
+name: Fade the long shots
+description: >-
+  Cheap outcomes tend to be priced above how often they happen (the favourite-long-shot bias, seen in horse
+  racing since the 1940s). This learns, from settled markets only, how often each price really came true, and
+  buys No on long shots when the gap beats the fee by 2 cents. Starts on baseball underdogs (15 to 40 cents);
+  on markets with cheaper outcomes, lower the price band.
+family: fade-longshots
+markets: {venue: polymarket, tag: mlb, market_type: moneyline, history_days: 4}
+window: {start: 2026-08-01, end: 2026-09-30, warmup_days: 45}
+clock: {before_close: [2]}
+bankroll: 500
+nodes:
+  markets:  {block: market.feed}
+  market:   {block: model.market, in: {markets: markets}}
+  bar:      {block: calibrate.market, in: {markets: markets, market: market}}
+  history:  {block: calibrate.table, in: {belief: market}, params: {buckets: 20, min_n: 30}}
+  liquid:   {block: gate.liquidity, in: {belief: history, markets: markets}, params: {max_spread: 0.06}}
+  longshot: {block: gate.price_band, in: {belief: liquid, markets: markets}, params: {min_price: 0.15, max_price: 0.40}}
+  fade:     {block: decide.take, in: {belief: longshot, markets: markets}, params: {margin: 0.02, sides: "no", max_per_event: 2}}
+  size:     {block: size.fixed, in: {orders: fade}, params: {dollars: 10}}
+  caps:     {block: risk.caps, in: {orders: size, markets: markets}}
+score: {baseline: bar, probes: [market, history]}
+bar:
+  text: Daily profit after the 0.69 fill discount has a 95% interval (resampled weeks) wholly above zero.
+  metric: pnl
+  rule: interval_above_zero

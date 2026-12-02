@@ -1,0 +1,33 @@
+name: Daily highs, NOAA's blend pooled with the market
+family: weather-pool
+description: >
+  A forecast and the market, pooled, on free data. NOAA's blend becomes bracket odds, the pool learns how much to trust it next to
+  the market (walk-forward, per decision time, with the tilt term), and the bar is the market recalibrated. Buys
+  where the pool beats the ask by the fee plus 6 cents, sized at quarter Kelly under risk caps.
+markets: {venue: kalshi, series: [KXHIGHNY, KXHIGHCHI]}
+window: {start: 2026-06-01, end: 2026-09-30, warmup_days: 90}
+clock: {event_day: ["D-1 21:00", "D 03:00", "D 09:00", "D 12:00", "D 15:00", "D 18:00", "D 21:00"]}
+bankroll: 500
+nodes:
+  markets:  {block: market.feed}
+  nbm:      {block: weather.nbm, in: {markets: markets}}
+  market:   {block: model.market, in: {markets: markets}}
+  bar:      {block: calibrate.market, in: {markets: markets, market: market}}
+  forecast: {block: model.normal_brackets, in: {markets: markets, evidence: nbm}, params: {mean_col: nbm_high, sd_col: nbm_sd, step: 1, sd_floor: 1.5}}
+  pool:
+    block: combine.pool
+    in: {markets: markets, market: market, forecast: forecast, evidence: nbm}
+    params: {tilt_col: nbm_high}
+  liquid:   {block: gate.liquidity, in: {belief: pool, markets: markets}}
+  buy:      {block: decide.take, in: {belief: liquid, markets: markets}, params: {margin: 0.06}}
+  size:     {block: size.kelly, in: {orders: buy}, params: {fraction: 0.25, max_cost: 40}}
+  caps:     {block: risk.caps, in: {orders: size, markets: markets}}
+broker: {discount: 0.69}
+score: {baseline: bar, probes: [market, forecast, pool]}
+bar:
+  text: >-
+    The pool beats the recalibrated market on per-event log score over Jun-Sep 2026, with the 95% interval
+    (resampled weeks) wholly below zero.
+  metric: log_score
+  probe: pool
+  rule: interval_below_zero

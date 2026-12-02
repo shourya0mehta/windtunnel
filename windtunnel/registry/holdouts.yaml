@@ -1,0 +1,18 @@
+# Blind test windows. A sealed window refuses every run that touches it (warm-up days included), and fetches skip
+# its dates, until the day it opens. A window that has opened can be read, but anything tuned on it needs a new
+# blind window. Patterns match series tickers, Polymarket event slugs or tags, or a venue name.
+#
+# Add one with:  wt holdouts add "Q1 2027 check" --markets "KXFED*" --start 2027-01-01 --end 2027-03-31 --opens 2027-04-01
+# or by hand:
+#   - name: Q1 2027 check
+#     series: ["KXFED*", "KXCPI*"]
+#     start: 2027-01-01
+#     end: 2027-03-31
+#     opens: 2027-04-01
+windows: []
+rules:
+  - Write the success bar down before the test.
+  - Test walk-forward. Never tune on the window you score.
+  - The bar for a model is the market itself, recalibrated. Never a raw forecast, never the raw market.
+  - Discount every replay (the default 0.69 comes from a live bot whose real fills ran at 0.69 of its replay's).
+  - Say how many variants were tried. Many variants on one window inflate results.
